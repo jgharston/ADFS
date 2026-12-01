@@ -28,8 +28,8 @@
 ; TARGETOS		Target machine MOS
 ; FLOPPY		Include floppy drivers
 ; HD_SCSI		Build with SCSI drivers (only one possible)
-; HD_IDE		Build with SCSI drivers (only one possible)
-; HD_MMC		Build with SCSI drivers (only one possible)
+; HD_IDE		Build with IDE drivers (only one possible)
+; HD_MMC		Build with MMC drivers (only one possible)
 ; FULL_INFO		Full *INFO
 ; FULL_ACCESS		Full OSFILE 1-4
 ; UNSUPPORTED_OSFILE	Unknown OSFILE returns A preserved
@@ -101,14 +101,21 @@ ENDIF
 VERSION=VERBASE + (PRESERVE_CONTEXT AND 1) + (HD_IDE AND 2) + (HD_MMC AND 6)
 ; Version number x.yz
 ;                1.0z = Electron
+;                1.1z = Electron with COMPACT and floppy bugfixes
+;                1.2z = reserved
 ;                1.3z = BBC B/B+
+;                1.4z = Version with patch for 32016 CoPro
 ;                1.5z = Master
 ;             z=%abcd
-;                |||+---preserve context on break and various bugfixes
-;                |00----SCSI drivers
-;                |01----IDE drivers
-;                |10----reserved
-;                |11----User port MMC drivers
+;                |||+---various bugfixes
+;                000----SCSI drivers
+;                001----IDE drivers
+;                010----DossyTronics SCSI2 drivers
+;                011----User port MMC drivers
+;                100----Device drivers in parallel ROMs (eg Pegasus)
+;                101
+;                110
+;                111
 ;                +------reserved
 
 IF TARGETOS>2 AND OPTIMISE>=1
@@ -2792,7 +2799,7 @@ ENDIF
        INY
        JSR L8DE1
 .L8D98 AND #&FD
-       CMP #&24		;; '$' - root
+       CMP #&24		;; '$' or '&' - root
        BEQ L8D8A
 .L8D9E JSR L8DE1
        CMP #&5E		;; '^' - parent
@@ -7488,7 +7495,11 @@ IF HD_IDE
        EQUD 0,0
 ENDIF
 IF HD_SCSI
-.LAB89 LDA &CD          ;; Get flags
+.LAB89
+; Bugfix:
+; CPX &0DBC ;; Check XFILEV ROM number
+; BNE LAB98 ;; I'm not current filing system, don't trample on w/s
+       LDA &CD          ;; Get flags
        AND #&21         ;; Check for hard drive+files being ensured
        CMP #&21
        BNE LAB98        ;; No hard drive or no files being ensured
